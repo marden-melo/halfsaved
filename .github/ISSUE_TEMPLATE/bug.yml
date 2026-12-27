@@ -1,0 +1,27 @@
+name: Something is wrong
+description: halfsaved crashed, accused a query that is in its transaction, missed one or changed how your app behaves
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and what it printed. Replace private names.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: Show how the transaction starts and how the query is made
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: halfsaved, Node.js, the library that talks to PostgreSQL and your system
+      placeholder: halfsaved 0.1.0, Node.js 24.21.0, drizzle-orm 0.45.4 with pg 8.23.1, macOS
+    validations:
+      required: true
