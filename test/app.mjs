@@ -61,11 +61,12 @@ const apps = {
   },
   /** The transaction holds the row, and what runs outside of it waits for that. */
   async locked() {
-    setTimeout(() => process.exit(0), 1800)
-    const { rows } = await pool.query('insert into orders(value) values (0) returning id')
+    const other = await pool.connect()
+    const { rows } = await other.query('insert into orders(value) values (0) returning id')
     await transaction(async (tx) => {
       await tx.query('update orders set value = 1 where id = $1', [rows[0].id])
-      await pool.query('update orders set value = 2 where id = $1', [rows[0].id])
+      setTimeout(() => process.exit(0), 1800)
+      await other.query('update orders set value = 2 where id = $1', [rows[0].id])
     })
   },
   /** An audit that has its own transaction, in the middle of the other one. */
@@ -160,22 +161,27 @@ const apps = {
   },
   async 'after the end'() {
     let later
+    let isEnded = false
     await transaction(async (tx) => {
       await tx.query('insert into orders(value) values (1)')
-      later = new Promise((resolve) => setTimeout(resolve, 50)).then(() =>
-        pool.query('insert into audit(value) values (1)'),
-      )
+      later = (async () => {
+        while (!isEnded) await new Promise((resolve) => setTimeout(resolve, 5))
+        await pool.query('insert into audit(value) values (1)')
+      })()
     })
+    isEnded = true
     await later
   },
   async 'not awaited'() {
+    // Already open, so that the statement goes before the COMMIT.
+    const other = await pool.connect()
     let late
     await transaction(async (tx) => {
       await tx.query('insert into orders(value) values (1)')
-      late = pool.query('insert into audit(value) values (1)')
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      late = other.query('insert into audit(value) values (1)')
     })
     await late
+    other.release()
   },
   async 'no transaction'() {
     await pool.query('insert into orders(value) values (1)')

@@ -204,12 +204,13 @@ const scenarios = {
   },
   /** All the connections are in transactions, and each one waits for one more. */
   async stuck() {
-    setTimeout(() => process.exit(0), 2500)
+    let started = 0
     await Promise.all(
       Array.from({ length: max }, () =>
         transaction(async (tx) => {
           await add(tx, 'orders', 'a')
-          await sleep(50)
+          if (++started === max) setTimeout(() => process.exit(0), 2500)
+          while (started < max) await sleep(5)
           await audit('never')
         }),
       ),
